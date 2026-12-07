@@ -86,4 +86,141 @@ app.get('/student', async (req,res)=>{
     res.status(500).json({error:'Error'})}
 })
 
+app.delete('/student/:id', async (req,res) =>{
+    try{const id = req.params.id
+    const result = await pool.query('delete from student where id = $1',[id])
+    if(result.rowCount==1){
+        res.status(200).json({message:'Da xoa'})
+    }else{
+        res.status(404).json({error:'Hoc sinh khong ton tai'})
+    }
+    }
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){
+            res.status(404).json({error:'Ma khong hop le'})
+        }else
+        if(err.code == '23503'){
+            res.status(409).json({error:'Hoc sinh dang co phu huynh, khong the xoa'})
+        }else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.delete('/teacher/:id', async (req, res) => {
+    try {
+        const id = req.params.id
+        const result = await pool.query('delete from teacher where id = $1',[id])
+        if (result.rowCount == 1) {
+            res.status(200).json({message:'Da xoa'})
+        }else{res.status(404).json({error:'Giao vien khong ton tai'})}
+    }
+    catch(err) {
+        console.error(err)
+        if (err.code == '22P02') {res.status(400).json({error:'Ma giao vien khong hop le'})
+        }else if(err.code == '23503') {res.status(409).json({error:'Giao vien dang phu trach lop, khong the xoa'})
+        } else {
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.delete('/class/:id', async (req, res) => {
+    try {const id = req.params.id
+        const result = await pool.query('delete from class where id = $1',[id])
+        if (result.rowCount == 1) {res.status(200).json({message:'Da xoa lop'})
+        }else{
+            res.status(404).json({error:'Lop khong ton tai'})}
+    }
+    catch(err) {
+        console.error(err)
+        if (err.code == '22P02') {res.status(400).json({error:'Ma lop khong hop le'})
+        }else if(err.code == '23503') {res.status(409).json({error:'Lop dang co hoc sinh, khong the xoa'})
+        } else {res.status(500).json({error:'Error'})
+        }
+    }
+})
+
+app.put('/student/:id', async (req,res) => {
+    const id = req.params.id
+    const{name, class_id}=req.body
+    try{if(!name||!class_id){res.status(400).json({error:'Khong hop le'})}
+    else{
+    const result = await pool.query('update student set name = $1, class_id = $2 where id = $3 returning name, class_id, id', [name, class_id, id])
+    if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay hoc sinh'})}
+    else{res.status(200).json({message:'Da cap nhat thong tin!'})}}}
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){
+            res.status(400).json({error:'Ma hoc sinh khong hop le'})
+        } else if(err.code == '23503'){
+            res.status(400).json({error:'Ma lop khong ton tai'})
+        }else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.put('/class/:id', async (req,res) => {
+    const id = req.params.id
+    const {name, teacher_id} = req.body
+    try{if(!name || !teacher_id){res.status(400).json({error:'Khong hop le'})}
+    else{
+        const result = await pool.query('update class set name = $1, teacher_id = $2 where id = $3 returning id, name, teacher_id', [name, teacher_id, id])
+        if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay lop'})}
+        else{res.status(200).json(result.rows[0])}
+    }}
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){
+            res.status(400).json({error:'Ma lop khong hop le'})
+        } else if(err.code == '23503'){
+            res.status(400).json({error:'Giao vien khong ton tai'})
+        }else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.put('/teacher/:id', async (req,res) => {
+    const id = req.params.id
+    const {name, username, password} = req.body /*password khong bat buoc: co thi doi mat khau*/
+    try{if(!name || !username){res.status(400).json({error:'Khong hop le'})}
+    else{
+        let result
+        if(password){
+            const hashedPassword = await bcrypt.hash(password,10)
+            result = await pool.query('update teacher set name = $1, username = $2, password_hash = $3 where id = $4 returning id, name, username', [name, username, hashedPassword, id])
+        }else{
+            result = await pool.query('update teacher set name = $1, username = $2 where id = $3 returning id, name, username', [name, username, id])
+        }
+        if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay giao vien'})}
+        else{res.status(200).json(result.rows[0])}
+    }}
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){
+            res.status(400).json({error:'Ma giao vien khong hop le'})
+        } else if(err.code == '23505'){
+            res.status(409).json({error:'Username existed'})
+        }else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.delete('/teacher/:id', async (req, res) => {
+    try {
+        const id = req.params.id
+        const result = await pool.query('delete from teacher where id = $1',[id])
+        if (result.rowCount == 1) {
+            res.status(200).json({message:'Da xoa'})
+        }else{res.status(404).json({error:'Giao vien khong ton tai'})}
+    }
+    catch(err) {
+        console.error(err)
+        if (err.code == '22P02') {res.status(400).json({error:'Ma giao vien khong hop le'})
+        }else if(err.code == '23503') {res.status(409).json({error:'Giao vien dang phu trach lop, khong the xoa'})
+        } else {
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+
 app.listen(3001, () => console.log('Server chạy ở cổng 3001'))/*Bat Server*/

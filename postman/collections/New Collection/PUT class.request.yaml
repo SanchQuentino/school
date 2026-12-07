@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:3001/class/1
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "name": "5A",
+      "teacher_id": 1
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status 200", () => pm.response.to.have.status(200));
+      pm.test("Tra ve lop da sua", () => {
+        const body = pm.response.json();
+        pm.expect(body).to.have.property("id");
+        pm.expect(body).to.have.property("teacher_id");
+      });
+order: 2000

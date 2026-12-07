@@ -1,0 +1,19 @@
+$kind: http-request
+url: http://localhost:3001/teacher/1
+method: PUT
+body:
+  type: json
+  content: |-
+    {
+      "name": "Nguyen Thi Minh Hong",
+      "username": "hongkien"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Status 200", () => pm.response.to.have.status(200));
+      pm.test("Khong tra ve password_hash", () => {
+        pm.expect(pm.response.json()).to.not.have.property("password_hash");
+      });
+order: 3000
