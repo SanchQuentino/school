@@ -1,7 +1,11 @@
 $kind: http-request
-url: http://localhost:3001/teacher
-method: GET
+url: http://localhost:3001/teacher/1
+method: PUT
 body:
   type: json
-  content: ""
+  content: |2-
+        {
+            "name": "Nguyen Thi Minh Hong",
+            "username": ""
+        }
 order: 1000

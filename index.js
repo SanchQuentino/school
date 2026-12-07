@@ -205,20 +205,70 @@ app.put('/teacher/:id', async (req,res) => {
         }
     }
 })
-app.delete('/teacher/:id', async (req, res) => {
-    try {
-        const id = req.params.id
-        const result = await pool.query('delete from teacher where id = $1',[id])
-        if (result.rowCount == 1) {
-            res.status(200).json({message:'Da xoa'})
-        }else{res.status(404).json({error:'Giao vien khong ton tai'})}
+
+/* ===== PARENT ===== */
+/* parent: name, phone not null; phone unique; sms_opt_out not null default false
+   parent duoc tham chieu boi student_parent va message_delivery */
+app.get('/parent', async (req,res) => {
+    try{const result = await pool.query('select id, name, phone, sms_opt_out from parent order by id')
+    res.json(result.rows)}
+    catch(err){
+        console.error(err)
+        res.status(500).json({error:'Error'})
+    }
+})
+app.post('/parent', async (req,res) => {
+    const {name, phone, sms_opt_out} = req.body
+    try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
+    else if(sms_opt_out !== undefined && typeof sms_opt_out !== 'boolean'){res.status(400).json({error:'sms_opt_out phai la true/false'})}
+    else{
+        const result = await pool.query('insert into parent (name, phone, sms_opt_out) values ($1,$2,$3) returning id, name, phone, sms_opt_out', [name, phone, sms_opt_out ?? false])
+        res.status(201).json(result.rows[0])
+    }}
+    catch(err){
+        console.error(err)
+        if(err.code == '23505'){
+            res.status(409).json({error:'So dien thoai da ton tai'})
+        }else if(err.code == '23502'){
+            res.status(400).json({error:'Thieu thong tin bat buoc'})
+        }else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.put('/parent/:id', async (req,res) => {
+    const id = req.params.id
+    const {name, phone, sms_opt_out} = req.body /*sms_opt_out khong gui thi giu nguyen*/
+    try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
+    else if(sms_opt_out !== undefined && typeof sms_opt_out !== 'boolean'){res.status(400).json({error:'sms_opt_out phai la true/false'})}
+    else{
+        const result = await pool.query('update parent set name = $1, phone = $2, sms_opt_out = coalesce($3, sms_opt_out) where id = $4 returning id, name, phone, sms_opt_out', [name, phone, sms_opt_out ?? null, id])
+        if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay phu huynh'})}
+        else{res.status(200).json(result.rows[0])}
+    }}
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){
+            res.status(400).json({error:'Ma phu huynh khong hop le'})
+        } else if(err.code == '23505'){
+            res.status(409).json({error:'So dien thoai da ton tai'})
+        }else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+app.delete('/parent/:id', async (req,res) => {
+    try {const id = req.params.id
+        const result = await pool.query('delete from parent where id = $1',[id])
+        if (result.rowCount == 1) {res.status(200).json({message:'Da xoa phu huynh'})
+        }else{
+            res.status(404).json({error:'Phu huynh khong ton tai'})}
     }
     catch(err) {
         console.error(err)
-        if (err.code == '22P02') {res.status(400).json({error:'Ma giao vien khong hop le'})
-        }else if(err.code == '23503') {res.status(409).json({error:'Giao vien dang phu trach lop, khong the xoa'})
-        } else {
-            res.status(500).json({error:'Error'})
+        if (err.code == '22P02') {res.status(400).json({error:'Ma phu huynh khong hop le'})
+        }else if(err.code == '23503') {res.status(409).json({error:'Phu huynh dang lien ket hoc sinh hoac tin nhan, khong the xoa'})
+        } else {res.status(500).json({error:'Error'})
         }
     }
 })
