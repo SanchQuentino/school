@@ -8,7 +8,7 @@ const pool = new Pool({
     database: 'school',
     user: 'mac'
 }) /*Ket noi Database cua DBeaver*/
-const key = 'gvcntruong'
+const key = '6b4f432119f790f013eb84d859b30b12f99977b23571f39b59ae3bbef34931cbae22bf07ca453e24ee96f1a7e03ab2363692829ce134d110cf59a80460e093b3' /*Khoa ky JWT: 64 byte ngau nhien (128 ky tu hex)*/
 
 const app = express()   /*Tao express de khai bao route,server*/
 app.use(express.json())
@@ -289,7 +289,12 @@ app.post('/student/:id/parent', async (req,res) =>{
 })
 app.get('/student/:id/parent', async(req,res) =>{
     const student_id = req.params.id
-    try{const result = await pool.query('select  p.id,p.name, p.phone, relationship from student_parent sp join parent p on p.id = sp.parent_id where student_id = $1', [student_id])
+    try{const student = await pool.query('select id from student where id = $1', [student_id])
+        if(student.rowCount == 0){
+            return res.status(404).json({error:'Hoc sinh khong ton tai'})
+        }
+        const result = await pool.query('select p.id, p.name, p.phone, sp.relationship from student_parent sp join parent p on p.id = sp.parent_id where sp.student_id = $1 order by p.id', [student_id])
+        res.status(200).json(result.rows)
         }
     catch(err){
         console.error(err)
