@@ -1,12 +1,14 @@
 const express = require('express') /*Bien thu vien Express*/
 const { Pool } = require('pg')  /*Bien thu vien Postgre*/
 const bcrypt = require('bcryptjs') /*Bien thu vien ham bam*/
+const jwt = require('jsonwebtoken') /*Bien thu vien webtoken*/
 const pool = new Pool({
       host: 'localhost',
     port: 5432,
     database: 'school',
     user: 'mac'
 }) /*Ket noi Database cua DBeaver*/
+const key = 'gvcntruong'
 
 const app = express()   /*Tao express de khai bao route,server*/
 app.use(express.json())
@@ -206,9 +208,6 @@ app.put('/teacher/:id', async (req,res) => {
     }
 })
 
-/* ===== PARENT ===== */
-/* parent: name, phone not null; phone unique; sms_opt_out not null default false
-   parent duoc tham chieu boi student_parent va message_delivery */
 app.get('/parent', async (req,res) => {
     try{const result = await pool.query('select id, name, phone, sms_opt_out from parent order by id')
     res.json(result.rows)}
@@ -248,10 +247,8 @@ app.put('/parent/:id', async (req,res) => {
     }}
     catch(err){
         console.error(err)
-        if(err.code == '22P02'){
-            res.status(400).json({error:'Ma phu huynh khong hop le'})
-        } else if(err.code == '23505'){
-            res.status(409).json({error:'So dien thoai da ton tai'})
+        if(err.code == '22P02'){res.status(400).json({error:'Ma phu huynh khong hop le'})
+        }else if(err.code == '23505'){res.status(409).json({error:'So dien thoai da ton tai'})
         }else{
             res.status(500).json({error:'Error'})
         }
@@ -272,5 +269,79 @@ app.delete('/parent/:id', async (req,res) => {
         }
     }
 })
+/*Student_Parent*/
+app.post('/student/:id/parent', async (req,res) =>{
+    const student_id = req.params.id
+    const {parent_id, relationship} = req.body
+    try{if(!student_id||!parent_id||!relationship){
+        res.status(400).json({error:'Khong hop le'})
+    }else{
+        const result = await pool.query('insert into student_parent (student_id, parent_id, relationship) values ($1,$2,$3) returning student_id, parent_id, relationship',[student_id, parent_id, relationship])
+        res.status(201).json(result.rows[0])}
+    }
+    catch(err){
+        console.error(err)
+        if(err.code =='23505'){res.status(409).json({error:'Loi trung lap'})
+        }else if(err.code == '22P02'){res.status(400).json({error:'Ma khong hop le'})}
+        else if(err.code == '23503'){res.status(400).json({error:'Ma phu huynh khong hop le'})}
+        else{res.status(500).json({error:'Error'})}
+    }
+})
+app.get('/student/:id/parent', async(req,res) =>{
+    const student_id = req.params.id
+    try{const result = await pool.query('select  p.id,p.name, p.phone, relationship from student_parent sp join parent p on p.id = sp.parent_id where student_id = $1', [student_id])
+        }
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){res.status(400).json({error:'Ma hoc sinh khong hop le'})}
+        else
+        {res.status(500).json({error:'Error'})}
+    }
+})
+app.delete('/student/:id/parent/:parent_id', async(req,res) =>{
+    const student_id = req.params.id
+    const parent_id = req.params.parent_id 
+    try{const result = await pool.query('delete from student_parent where student_id = $1 and parent_id = $2', [student_id, parent_id])
+    if(result.rowCount == 1 ){
+        res.status(200).json({message:'Da xoa'})
+    }else if(result.rowCount == 0){res.status(404).json({error:'Lien ket khong ton tai'})}
+    }
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){res.status(400).json({error:'Ma hoc sinh hoac phu huynh khong phu hop'})}
+        else{
+            res.status(500).json({error:'Error'})
+        }
+    }
+})
+
+/*Login*/
+app.post('/login', async(req,res) =>{
+    const {username, password} = req.body
+    try{if(!username ||!password){
+        return res.status(400).json({error:'Khong du thong tin'})
+    }
+    const result = await pool.query('select id,name,username,password_hash from teacher where username = $1', [username])
+    const teacher = result.rows[0]
+    if(!result.rows[0]){
+        return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
+    }
+    const ok = await bcrypt.compare(password,teacher.password_hash)
+    if(!ok){
+        return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
+    }
+    const token = jwt.sign({teacher_id: teacher.id},key,{expiresIn:'1h'})
+    res.status(200).json({message:'Dang nhap thanh cong',
+    teacher_name: teacher.name,
+    teacher_username: teacher.username,
+    teacher_id: teacher.id,token:token})
+    }
+    catch(err){
+        console.error(err)
+        res.status(500).json({err:'Error'})
+    }
+})
+
+/*Token*/
 
 app.listen(3001, () => console.log('Server chạy ở cổng 3001'))/*Bat Server*/
