@@ -346,12 +346,24 @@ app.post('/login', async(req,res) =>{
 })
 
 /*Token*/
+/*Middleware kiem tra dang nhap: header phai co dang "Authorization: Bearer <token>"*/
 function logincheck(req,res, next){
   const header = req.headers.authorization
-  if(!token){
+  if(!header || !header.startsWith('Bearer ')){
     return res.status(401).json({error:'Loi khong co token'})
   }
-  const token = header.split(' ')
+  const token = header.split(' ')[1]
+  try{
+    const payload = jwt.verify(token, key)
+    req.teacher_id = payload.teacher_id /*route phia sau dung req.teacher_id de biet ai dang dang nhap*/
+    next()
+  }
+  catch(err){
+    if(err.name == 'TokenExpiredError'){
+      return res.status(401).json({error:'Token da het han, vui long dang nhap lai'})
+    }
+    return res.status(401).json({error:'Token khong hop le'})
+  }
 }
 
 app.listen(3001, () => console.log('Server chạy ở cổng 3001'))/*Bat Server*/
