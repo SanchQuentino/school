@@ -2,17 +2,16 @@ const express = require('express') /*Bien thu vien Express*/
 const { Pool } = require('pg')  /*Bien thu vien Postgre*/
 const bcrypt = require('bcryptjs') /*Bien thu vien ham bam*/
 const jwt = require('jsonwebtoken') /*Bien thu vien webtoken*/
+require('dotenv').config()
 const pool = new Pool({
       host: 'localhost',
     port: 5432,
     database: 'school',
     user: 'mac'
 }) /*Ket noi Database cua DBeaver*/
-const key = '6b4f432119f790f013eb84d859b30b12f99977b23571f39b59ae3bbef34931cbae22bf07ca453e24ee96f1a7e03ab2363692829ce134d110cf59a80460e093b3' /*Khoa ky JWT: 64 byte ngau nhien (128 ky tu hex)*/
-
+const key = process.env.key
 const app = express()   /*Tao express de khai bao route,server*/
 app.use(express.json())
-
 app.post('/teacher', async (req,res) =>{
     const {name, username, password} = req.body
     if(!name || !username || !password){
@@ -332,8 +331,7 @@ app.post('/login', async(req,res) =>{
         return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
     }
     const ok = await bcrypt.compare(password,teacher.password_hash)
-    if(!ok){
-        return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
+    if(!ok){return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
     }
     const token = jwt.sign({teacher_id: teacher.id},key,{expiresIn:'1h'})
     res.status(200).json({message:'Dang nhap thanh cong',
@@ -348,5 +346,24 @@ app.post('/login', async(req,res) =>{
 })
 
 /*Token*/
+/*Middleware kiem tra dang nhap: header phai co dang "Authorization: Bearer <token>"*/
+function logincheck(req,res,next){
+    const header = req.headers.authorization
+    if(!header || !header.startsWith('Bearer ')){
+        return res.status(401).json({error:'Loi khong co token'})
+    }
+    const token = header.split(' ')[1]
+    try{
+        const payload = jwt.verify(token, key)
+        req.teacher_id = payload.teacher_id /*route phia sau dung req.teacher_id de biet ai dang dang nhap*/
+        next()
+    }
+    catch(err){
+        if(err.name == 'TokenExpiredError'){
+            return res.status(401).json({error:'Token da het han, vui long dang nhap lai'})
+        }
+        return res.status(401).json({error:'Token khong hop le'})
+    }
+}
 
 app.listen(3001, () => console.log('Server chạy ở cổng 3001'))/*Bat Server*/
