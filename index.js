@@ -12,7 +12,29 @@ const pool = new Pool({
 const key = process.env.key
 const app = express()   /*Tao express de khai bao route,server*/
 app.use(express.json())
-app.post('/teacher', async (req,res) =>{
+
+/*Middleware kiem tra dang nhap*/
+function logincheck(req,res, next){
+  const header = req.headers.authorization
+  if(!header || !header.startsWith('Bearer ')){
+    return res.status(401).json({error:'Loi khong co token'})
+  }
+  const token = header.split(' ')[1]
+  try{
+    const payload = jwt.verify(token, key)
+    req.teacher_id = payload.teacher_id /*route phia sau dung req.teacher_id de biet ai dang dang nhap*/
+    next()
+  }
+  catch(err){
+    console.error(err)
+    if(err.name == 'TokenExpiredError'){
+      return res.status(401).json({error:'Token da het han, vui long dang nhap lai'})
+    }
+    return res.status(401).json({error:'Token khong hop le'})
+  }
+}
+
+app.post('/teacher',logincheck, async (req,res) =>{
     const {name, username, password} = req.body
     if(!name || !username || !password){
         res.status(400).json({error:'Khong hop le'})
@@ -30,7 +52,7 @@ app.post('/teacher', async (req,res) =>{
             }
     }
 })
-app.post('/class', async(req, res) =>{
+app.post('/class',logincheck, async(req, res) =>{
     try {const {name, teacher_id} = req.body
     if(!name || !teacher_id){res.status(400).json({error:'Khong hop le'})}
     else{
@@ -47,7 +69,7 @@ app.post('/class', async(req, res) =>{
 
     }
 })
-app.post('/student', async(req, res) =>{
+app.post('/student',logincheck, async(req, res) =>{
     const{name, class_id}=req.body
     try{if(!name||!class_id){res.status(400).json({error:'Khong hop le'})}
     else{
@@ -64,7 +86,7 @@ app.post('/student', async(req, res) =>{
     }
 })
 
-app.get('/teacher', async (req,res) => {
+app.get('/teacher',logincheck, async (req,res) => {
     try{const result = await pool.query('SELECT id, name, username FROM teacher') /*Bang SQL*/
     res.json(result.rows)/*Gui ve dang JSON*/}
     catch(err){
@@ -72,7 +94,7 @@ app.get('/teacher', async (req,res) => {
         res.status(500).json({error:'Error'})
     }
 })
-app.get('/class', async (req,res) => {
+app.get('/class',logincheck, async (req,res) => {
     try{const result = await pool.query(' select id, name, teacher_id from class')
     res.json(result.rows)}
     catch(err){
@@ -80,20 +102,20 @@ app.get('/class', async (req,res) => {
         res.status(500).json({error:'Error'})
     }
 })
-app.get('/student', async (req,res)=>{
+app.get('/student',logincheck, async (req,res)=>{
     try{const result = await pool.query('select id,name, class_id from student')
     res.json(result.rows)}
     catch(err){console.error(err)
     res.status(500).json({error:'Error'})}
 })
 
-app.delete('/student/:id', async (req,res) =>{
+app.delete('/student/:id',logincheck, async (req,res) =>{
     try{const id = req.params.id
     const result = await pool.query('delete from student where id = $1',[id])
     if(result.rowCount==1){
         res.status(200).json({message:'Da xoa'})
     }else{
-        res.status(404                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        ).json({error:'Hoc sinh khong ton tai'})
+        res.status(404).json({error:'Hoc sinh khong ton tai'})
     }
     }
     catch(err){
@@ -108,7 +130,7 @@ app.delete('/student/:id', async (req,res) =>{
         }
     }
 })
-app.delete('/teacher/:id', async (req, res) => {
+app.delete('/teacher/:id',logincheck, async (req, res) => {
     try {
         const id = req.params.id
         const result = await pool.query('delete from teacher where id = $1',[id])
@@ -125,7 +147,7 @@ app.delete('/teacher/:id', async (req, res) => {
         }
     }
 })
-app.delete('/class/:id', async (req, res) => {
+app.delete('/class/:id',logincheck, async (req, res) => {
     try {const id = req.params.id
         const result = await pool.query('delete from class where id = $1',[id])
         if (result.rowCount == 1) {res.status(200).json({message:'Da xoa lop'})
@@ -141,7 +163,7 @@ app.delete('/class/:id', async (req, res) => {
     }
 })
 
-app.put('/student/:id', async (req,res) => {
+app.put('/student/:id',logincheck, async (req,res) => {
     const id = req.params.id
     const{name, class_id}=req.body
     try{if(!name||!class_id){res.status(400).json({error:'Khong hop le'})}
@@ -160,7 +182,7 @@ app.put('/student/:id', async (req,res) => {
         }
     }
 })
-app.put('/class/:id', async (req,res) => {
+app.put('/class/:id',logincheck, async (req,res) => {
     const id = req.params.id
     const {name, teacher_id} = req.body
     try{if(!name || !teacher_id){res.status(400).json({error:'Khong hop le'})}
@@ -180,7 +202,7 @@ app.put('/class/:id', async (req,res) => {
         }
     }
 })
-app.put('/teacher/:id', async (req,res) => {
+app.put('/teacher/:id',logincheck, async (req,res) => {
     const id = req.params.id
     const {name, username, password} = req.body /*password khong bat buoc: co thi doi mat khau*/
     try{if(!name || !username){res.status(400).json({error:'Khong hop le'})}
@@ -207,7 +229,7 @@ app.put('/teacher/:id', async (req,res) => {
     }
 })
 
-app.get('/parent', async (req,res) => {
+app.get('/parent',logincheck, async (req,res) => {
     try{const result = await pool.query('select id, name, phone, sms_opt_out from parent order by id')
     res.json(result.rows)}
     catch(err){
@@ -215,7 +237,7 @@ app.get('/parent', async (req,res) => {
         res.status(500).json({error:'Error'})
     }
 })
-app.post('/parent', async (req,res) => {
+app.post('/parent',logincheck, async (req,res) => {
     const {name, phone, sms_opt_out} = req.body
     try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
     else if(sms_opt_out !== undefined && typeof sms_opt_out !== 'boolean'){res.status(400).json({error:'sms_opt_out phai la true/false'})}
@@ -234,7 +256,7 @@ app.post('/parent', async (req,res) => {
         }
     }
 })
-app.put('/parent/:id', async (req,res) => {
+app.put('/parent/:id',logincheck, async (req,res) => {
     const id = req.params.id
     const {name, phone, sms_opt_out} = req.body /*sms_opt_out khong gui thi giu nguyen*/
     try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
@@ -253,7 +275,7 @@ app.put('/parent/:id', async (req,res) => {
         }
     }
 })
-app.delete('/parent/:id', async (req,res) => {
+app.delete('/parent/:id',logincheck, async (req,res) => {
     try {const id = req.params.id
         const result = await pool.query('delete from parent where id = $1',[id])
         if (result.rowCount == 1) {res.status(200).json({message:'Da xoa phu huynh'})
@@ -269,7 +291,7 @@ app.delete('/parent/:id', async (req,res) => {
     }
 })
 /*Student_Parent*/
-app.post('/student/:id/parent', async (req,res) =>{
+app.post('/student/:id/parent',logincheck, async (req,res) =>{
     const student_id = req.params.id
     const {parent_id, relationship} = req.body
     try{if(!student_id||!parent_id||!relationship){
@@ -286,7 +308,7 @@ app.post('/student/:id/parent', async (req,res) =>{
         else{res.status(500).json({error:'Error'})}
     }
 })
-app.get('/student/:id/parent', async(req,res) =>{
+app.get('/student/:id/parent',logincheck, async(req,res) =>{
     const student_id = req.params.id
     try{const student = await pool.query('select id from student where id = $1', [student_id])
         if(student.rowCount == 0){
@@ -302,7 +324,7 @@ app.get('/student/:id/parent', async(req,res) =>{
         {res.status(500).json({error:'Error'})}
     }
 })
-app.delete('/student/:id/parent/:parent_id', async(req,res) =>{
+app.delete('/student/:id/parent/:parent_id',logincheck, async(req,res) =>{
     const student_id = req.params.id
     const parent_id = req.params.parent_id 
     try{const result = await pool.query('delete from student_parent where student_id = $1 and parent_id = $2', [student_id, parent_id])
@@ -346,24 +368,40 @@ app.post('/login', async(req,res) =>{
 })
 
 /*Token*/
-/*Middleware kiem tra dang nhap: header phai co dang "Authorization: Bearer <token>"*/
-function logincheck(req,res, next){
-  const header = req.headers.authorization
-  if(!header || !header.startsWith('Bearer ')){
-    return res.status(401).json({error:'Loi khong co token'})
-  }
-  const token = header.split(' ')[1]
-  try{
-    const payload = jwt.verify(token, key)
-    req.teacher_id = payload.teacher_id /*route phia sau dung req.teacher_id de biet ai dang dang nhap*/
-    next()
-  }
+
+app.get('/me',logincheck, async (req,res)=>{
+  const id = req.teacher_id
+  try {const result = await pool.query('select id,name, username from teacher where id=$1',[id])
+  if(!result.rows[0]){
+    return res.status(404).json({error:'Thong tin khong co'})
+  }else{res.status(200).json(result.rows[0])}}
   catch(err){
-    if(err.name == 'TokenExpiredError'){
-      return res.status(401).json({error:'Token da het han, vui long dang nhap lai'})
-    }
-    return res.status(401).json({error:'Token khong hop le'})
+    console.error(err)
+    res.status(500).json({error:'Error'})
   }
-}
+})
+
+/*Message*/
+
+app.post('/message', logincheck, async (req,res) =>{
+    const teacher_id = req.teacher_id 
+    const {class_id, title, content} = req.body
+    try{if(!class_id || !title || !content){
+       return res.status(400).json({error:'Thieu thong tin'})
+    }
+    const check = await pool.query('select id from class where id = $1 and teacher_id = $2', [class_id, teacher_id])
+    if(!check.rows[0]){
+        return res.status(403).json({error:'Lop khong thuoc giao vien'})
+    }
+    const result = await pool.query('insert into message (teacher_id, class_id, title, content) values ($1, $2, $3, $4) returning id, title, content, created_at',[teacher_id,class_id,title,content])
+    res.status(201).json(result.rows[0])   }
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){return res.status(400).json({error:'Ma lop khong hop le'})
+        }else
+       { res.status(500).json({error:'Error'})}
+    }
+})
+
 
 app.listen(3001, () => console.log('Server chạy ở cổng 3001'))/*Bat Server*/
