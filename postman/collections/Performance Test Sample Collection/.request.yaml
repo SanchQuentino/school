@@ -1,0 +1,12 @@
+$kind: http-request
+name: ""
+url: http://localhost:3001/message
+method: POST
+body:
+  type: json
+  content: '{"class_id":"3", "title":"Bai tap ve nha", "content":"Hom nay lop chung ta co bai tap ve nha la tu 1 den 4"}'
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0ZWFjaGVyX2lkIjoxLCJpYXQiOjE3OTcxMDcwODEsImV4cCI6MTc5NzExMDY4MX0.ZOZz1VjDhLPvd9EEARS28bFlMbgsUMZiuPchOrR42bU
+order: 1000

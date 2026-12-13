@@ -386,20 +386,36 @@ app.get('/me',logincheck, async (req,res)=>{
 app.post('/message', logincheck, async (req,res) =>{
     const teacher_id = req.teacher_id 
     const {class_id, title, content} = req.body
-    try{if(!class_id || !title || !content){
+    try{
+        if(!class_id || !title || !content){
        return res.status(400).json({error:'Thieu thong tin'})
     }
     const check = await pool.query('select id from class where id = $1 and teacher_id = $2', [class_id, teacher_id])
     if(!check.rows[0]){
         return res.status(403).json({error:'Lop khong thuoc giao vien'})
     }
-    const result = await pool.query('insert into message (teacher_id, class_id, title, content) values ($1, $2, $3, $4) returning id, title, content, created_at',[teacher_id,class_id,title,content])
-    res.status(201).json(result.rows[0])   }
+    }
     catch(err){
         console.error(err)
         if(err.code == '22P02'){return res.status(400).json({error:'Ma lop khong hop le'})
         }else
-       { res.status(500).json({error:'Error'})}
+       { return res.status(500).json({error:'Error'})}
+    }
+
+    const client = await pool.connect()
+    try{
+        await client.query('BEGIN')
+        const result = await client.query('insert into message (teacher_id, class_id, title, content) values ($1, $2, $3, $4) returning id, title, content, created_at',[teacher_id,class_id,title,content])
+        const delivery = await client.query('insert into message_delivery (message_id, parent_id, phone) select distinct $1::int, p.id, p.phone from student_parent sp join student s on s.id = sp.student_id join parent p on p.id = sp.parent_id where s.class_id = $2::int and p.sms_opt_out = false on conflict do nothing',[result.rows[0].id, class_id])
+        await client.query('COMMIT')
+        res.status(201).json({id: result.rows[0].id, title: result.rows[0].title, content: result.rows[0].content, created_at:result.rows[0].created_at, recipients:delivery.rowCount})
+    }
+    catch(err){
+        await client.query('ROLLBACK')
+        console.error(err)
+        res.status(500).json({error:'Error'})
+    }finally{
+        client.release()
     }
 })
 
