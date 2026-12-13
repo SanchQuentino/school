@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gui tin nhan</title>
+</head>
+<body>
+  <nav>
+    <a href="send.html">Gui tin</a> |
+    <a href="history.html">Lich su</a>
+    <button id="logout-button" type="button">Dang xuat</button>
+  </nav>
+
+  <h1>Gui tin nhan cho phu huynh</h1>
+
+  <form id="send-form">
+    <div>
+      <label for="class-select">Lop</label>
+      <select id="class-select" required></select>
+    </div>
+    <div>
+      <label for="title">Tieu de</label>
+      <input id="title" type="text" required>
+    </div>
+    <div>
+      <label for="content">Noi dung</label>
+      <textarea id="content" rows="5" required></textarea>
+    </div>
+    <button id="send-button" type="submit">Gui</button>
+  </form>
+
+  <p id="message"></p>
+
+  <script src="common.js"></script>
+  <script src="send.js"></script>
+</body>
+</html>

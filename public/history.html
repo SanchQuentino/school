@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lich su tin nhan</title>
+  <style>
+    .message-item { display: block; width: 100%; text-align: left; margin: 4px 0; padding: 8px; cursor: pointer; }
+    .message-item.selected { outline: 2px solid; }
+    table { border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid; padding: 4px 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="send.html">Gui tin</a> |
+    <a href="history.html">Lich su</a>
+    <button id="logout-button" type="button">Dang xuat</button>
+  </nav>
+
+  <h1>Lich su tin nhan</h1>
+
+  <p id="message"></p>
+  <div id="list"></div>
+
+  <h2>Chi tiet</h2>
+  <div id="detail">Bam vao mot tin de xem danh sach nguoi nhan.</div>
+
+  <script src="common.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>

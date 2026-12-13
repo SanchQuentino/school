@@ -387,6 +387,15 @@ app.get('/me',logincheck, async (req,res)=>{
     res.status(500).json({error:'Error'})
   }
 })
+/*Lop cua giao vien dang dang nhap (dung cho o chon lop)*/
+app.get('/me/classes',logincheck, async (req,res)=>{
+  try{const result = await pool.query('select id, name from class where teacher_id = $1 order by name, id',[req.teacher_id])
+    res.status(200).json(result.rows)}
+  catch(err){
+    console.error(err)
+    res.status(500).json({error:'Error'})
+  }
+})
 
 /*Message*/
 
