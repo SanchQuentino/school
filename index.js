@@ -12,6 +12,7 @@ const pool = new Pool({
 const key = process.env.key
 const app = express()   /*Tao express de khai bao route,server*/
 app.use(express.json())
+app.use(express.static(__dirname + '/public')) /*Phuc vu file giao dien trong thu muc public*/
 
 /*Middleware kiem tra dang nhap*/
 function logincheck(req,res, next){
@@ -133,6 +134,9 @@ app.delete('/student/:id',logincheck, async (req,res) =>{
 app.delete('/teacher/:id',logincheck, async (req, res) => {
     try {
         const id = req.params.id
+        if (Number(id) !== req.teacher_id) { /*chi duoc xoa tai khoan cua chinh minh*/
+            return res.status(403).json({error:'Khong duoc xoa tai khoan giao vien khac'})
+        }
         const result = await pool.query('delete from teacher where id = $1',[id])
         if (result.rowCount == 1) {
             res.status(200).json({message:'Da xoa'})
@@ -204,7 +208,10 @@ app.put('/class/:id',logincheck, async (req,res) => {
 })
 app.put('/teacher/:id',logincheck, async (req,res) => {
     const id = req.params.id
-    const {name, username, password} = req.body /*password khong bat buoc: co thi doi mat khau*/
+    if (Number(id) !== req.teacher_id) { /*chi duoc sua tai khoan cua chinh minh*/
+        return res.status(403).json({error:'Khong duoc sua tai khoan giao vien khac'})
+    }
+    const {name, username, password} = req.body || {} /*password khong bat buoc: co thi doi mat khau*/
     try{if(!name || !username){res.status(400).json({error:'Khong hop le'})}
     else{
         let result
@@ -384,8 +391,8 @@ app.get('/me',logincheck, async (req,res)=>{
 /*Message*/
 
 app.post('/message', logincheck, async (req,res) =>{
-    const teacher_id = req.teacher_id 
-    const {class_id, title, content} = req.body
+    const teacher_id = req.teacher_id
+    const {class_id, title, content} = req.body || {} /*body khong phai JSON thi req.body la undefined*/
     try{
         if(!class_id || !title || !content){
        return res.status(400).json({error:'Thieu thong tin'})
@@ -418,6 +425,44 @@ app.post('/message', logincheck, async (req,res) =>{
         client.release()
     }
 })
-
+app.get('/message', logincheck, async (req,res) =>{
+    const teacher_id = req.teacher_id
+    try{
+        const result = await pool.query(`select m.id, m.class_id, c.name as class_name, m.title, m.content, m.created_at,
+            count(d.parent_id)::int as recipients
+            from message m
+            join class c on c.id = m.class_id
+            left join message_delivery d on d.message_id = m.id
+            where m.teacher_id = $1 and m.deleted_at is null
+            group by m.id, c.name
+            order by m.created_at desc, m.id desc`, [teacher_id])
+        res.status(200).json(result.rows)
+    }
+    catch(err){
+        console.error(err)
+        res.status(500).json({error:'Error'})
+    }
+})
+app.get('/message/:id/deliveries',logincheck, async(req,res)=>{
+    const id = req.params.id
+    const teacher_id = req.teacher_id
+    try{
+        const msg = await pool.query('select id, teacher_id, class_id, title from message where id = $1 and deleted_at is null', [id])
+        if(!msg.rows[0]){
+            return res.status(404).json({error:'Tin nhan khong ton tai'})
+        }
+        if(msg.rows[0].teacher_id != teacher_id){
+            return res.status(403).json({error:'Tin nhan khong thuoc giao vien'})
+        }
+        const result = await pool.query(`select d.parent_id, p.name as parent_name, d.phone, d.student_id, s.name as student_name, d.channel, d.status, d.sent_at, d.error_message from message_delivery d join parent p on p.id = d.parent_id left join student s on s.id = d.student_id where d.message_id = $1 order by d.parent_id`, [id])
+        res.status(200).json({message_id: msg.rows[0].id, title: msg.rows[0].title, class_id: msg.rows[0].class_id, total: result.rowCount, deliveries: result.rows
+        })
+    }
+    catch(err){
+        console.error(err)
+        if(err.code == '22P02'){return res.status(400).json({error:'Ma tin nhan khong hop le'})}
+        res.status(500).json({error:'Error'})
+    }
+})
 
 app.listen(3001, () => console.log('Server chạy ở cổng 3001'))/*Bat Server*/
