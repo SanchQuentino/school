@@ -463,7 +463,7 @@ app.get('/message/:id/deliveries',logincheck, async(req,res)=>{
         if(msg.rows[0].teacher_id != teacher_id){
             return res.status(403).json({error:'Tin nhan khong thuoc giao vien'})
         }
-        const result = await pool.query(`select d.parent_id, p.name as parent_name, d.phone, d.student_id, s.name as student_name, d.channel, d.status, d.sent_at, d.error_message from message_delivery d join parent p on p.id = d.parent_id left join student s on s.id = d.student_id where d.message_id = $1 order by d.parent_id`, [id])
+        const result = await pool.query(`select d.parent_id, p.name as parent_name, d.phone, d.channel, d.status, d.sent_at, d.error_message from message_delivery d join parent p on p.id = d.parent_id where d.message_id = $1 order by d.parent_id`, [id])
         res.status(200).json({message_id: msg.rows[0].id, title: msg.rows[0].title, class_id: msg.rows[0].class_id, total: result.rowCount, deliveries: result.rows
         })
     }
