@@ -191,7 +191,7 @@ app.put('/class/:id',logincheck, async (req,res) => {
     const {name, teacher_id} = req.body
     try{if(!name || !teacher_id){res.status(400).json({error:'Khong hop le'})}
     else{
-        const result = await pool.query('update class set name = $1, teacher_id = $2 where id = $3 returning id, name, teacher_id', [name, teacher_id, id])
+        const result = await pool.query('update class set name = $1 where id = $2 and teacher_id = $3 returning id, name, teacher_id',[name, id, req.teacher_id])
         if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay lop'})}
         else{res.status(200).json(result.rows[0])}
     }}
