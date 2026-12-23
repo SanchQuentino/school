@@ -1,0 +1,1 @@
+Alter Table teacher add column role text not null default 'teacher' check(role in ('teacher','admin'));

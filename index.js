@@ -153,15 +153,15 @@ app.delete('/teacher/:id',logincheck, async (req, res) => {
 })
 app.delete('/class/:id',logincheck, async (req, res) => {
     try {const id = req.params.id
-        const result = await pool.query('delete from class where id = $1',[id])
+        const result = await pool.query('delete from class where id = $1 and teacher_id=$2',[id, req.teacher_id])
         if (result.rowCount == 1) {res.status(200).json({message:'Da xoa lop'})
         }else{
-            res.status(404).json({error:'Lop khong ton tai'})}
+            res.status(404).json({error:'Khong tim thay lop hoac ban khong co quyen'})}
     }
     catch(err) {
         console.error(err)
         if (err.code == '22P02') {res.status(400).json({error:'Ma lop khong hop le'})
-        }else if(err.code == '23503') {res.status(409).json({error:'Lop dang co hoc sinh, khong the xoa'})
+        }else if(err.code == '23503') {res.status(409).json({error:'Lop con hoc sinh hoac tin nhan, khong the xoa'})
         } else {res.status(500).json({error:'Error'})
         }
     }
