@@ -44,7 +44,7 @@ function admincheck(req,res, next){
   next()
 }
 
-app.post('/teacher',logincheck, async (req,res) =>{
+app.post('/teacher',logincheck, admincheck, async (req,res) =>{
     const {name, username, password} = req.body
     if(!name || !username || !password){
         res.status(400).json({error:'Khong hop le'})
@@ -79,7 +79,7 @@ app.post('/class',logincheck, admincheck, async(req, res) =>{
 
     }
 })
-app.post('/student',logincheck, async(req, res) =>{
+app.post('/student',logincheck, admincheck, async(req, res) =>{
     const{name, class_id}=req.body
     try{if(!name||!class_id){res.status(400).json({error:'Khong hop le'})}
     else{
@@ -119,7 +119,7 @@ app.get('/student',logincheck, async (req,res)=>{
     res.status(500).json({error:'Error'})}
 })
 
-app.delete('/student/:id',logincheck, async (req,res) =>{
+app.delete('/student/:id',logincheck, admincheck, async (req,res) =>{
     try{const id = req.params.id
     const result = await pool.query('delete from student where id = $1',[id])
     if(result.rowCount==1){
@@ -140,12 +140,9 @@ app.delete('/student/:id',logincheck, async (req,res) =>{
         }
     }
 })
-app.delete('/teacher/:id',logincheck, async (req, res) => {
+app.delete('/teacher/:id',logincheck, admincheck, async (req, res) => {
     try {
         const id = req.params.id
-        if (Number(id) !== req.teacher_id) { /*chi duoc xoa tai khoan cua chinh minh*/
-            return res.status(403).json({error:'Khong duoc xoa tai khoan giao vien khac'})
-        }
         const result = await pool.query('delete from teacher where id = $1',[id])
         if (result.rowCount == 1) {
             res.status(200).json({message:'Da xoa'})
@@ -160,12 +157,12 @@ app.delete('/teacher/:id',logincheck, async (req, res) => {
         }
     }
 })
-app.delete('/class/:id',logincheck, async (req, res) => {
+app.delete('/class/:id',logincheck, admincheck, async (req, res) => {
     try {const id = req.params.id
-        const result = await pool.query('delete from class where id = $1 and teacher_id=$2',[id, req.teacher_id])
+        const result = await pool.query('delete from class where id = $1',[id])
         if (result.rowCount == 1) {res.status(200).json({message:'Da xoa lop'})
         }else{
-            res.status(404).json({error:'Khong tim thay lop hoac ban khong co quyen'})}
+            res.status(404).json({error:'Khong tim thay lop'})}
     }
     catch(err) {
         console.error(err)
@@ -176,7 +173,7 @@ app.delete('/class/:id',logincheck, async (req, res) => {
     }
 })
 
-app.put('/student/:id',logincheck, async (req,res) => {
+app.put('/student/:id',logincheck, admincheck, async (req,res) => {
     const id = req.params.id
     const{name, class_id}=req.body
     try{if(!name||!class_id){res.status(400).json({error:'Khong hop le'})}
@@ -195,12 +192,12 @@ app.put('/student/:id',logincheck, async (req,res) => {
         }
     }
 })
-app.put('/class/:id',logincheck, async (req,res) => {
+app.put('/class/:id',logincheck, admincheck, async (req,res) => {
     const id = req.params.id
     const {name, teacher_id} = req.body
     try{if(!name || !teacher_id){res.status(400).json({error:'Khong hop le'})}
     else{
-        const result = await pool.query('update class set name = $1 where id = $2 and teacher_id = $3 returning id, name, teacher_id',[name, id, req.teacher_id])
+        const result = await pool.query('update class set name = $1, teacher_id = $2 where id = $3 returning id, name, teacher_id',[name, teacher_id, id])
         if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay lop'})}
         else{res.status(200).json(result.rows[0])}
     }}
@@ -215,11 +212,8 @@ app.put('/class/:id',logincheck, async (req,res) => {
         }
     }
 })
-app.put('/teacher/:id',logincheck, async (req,res) => {
+app.put('/teacher/:id',logincheck, admincheck, async (req,res) => {
     const id = req.params.id
-    if (Number(id) !== req.teacher_id) { /*chi duoc sua tai khoan cua chinh minh*/
-        return res.status(403).json({error:'Khong duoc sua tai khoan giao vien khac'})
-    }
     const {name, username, password} = req.body || {} /*password khong bat buoc: co thi doi mat khau*/
     try{if(!name || !username){res.status(400).json({error:'Khong hop le'})}
     else{
@@ -253,7 +247,7 @@ app.get('/parent',logincheck, async (req,res) => {
         res.status(500).json({error:'Error'})
     }
 })
-app.post('/parent',logincheck, async (req,res) => {
+app.post('/parent',logincheck, admincheck, async (req,res) => {
     const {name, phone, sms_opt_out} = req.body
     try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
     else if(sms_opt_out !== undefined && typeof sms_opt_out !== 'boolean'){res.status(400).json({error:'sms_opt_out phai la true/false'})}
@@ -272,7 +266,7 @@ app.post('/parent',logincheck, async (req,res) => {
         }
     }
 })
-app.put('/parent/:id',logincheck, async (req,res) => {
+app.put('/parent/:id',logincheck, admincheck, async (req,res) => {
     const id = req.params.id
     const {name, phone, sms_opt_out} = req.body /*sms_opt_out khong gui thi giu nguyen*/
     try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
@@ -291,7 +285,7 @@ app.put('/parent/:id',logincheck, async (req,res) => {
         }
     }
 })
-app.delete('/parent/:id',logincheck, async (req,res) => {
+app.delete('/parent/:id',logincheck, admincheck, async (req,res) => {
     try {const id = req.params.id
         const result = await pool.query('delete from parent where id = $1',[id])
         if (result.rowCount == 1) {res.status(200).json({message:'Da xoa phu huynh'})
@@ -307,7 +301,7 @@ app.delete('/parent/:id',logincheck, async (req,res) => {
     }
 })
 /*Student_Parent*/
-app.post('/student/:id/parent',logincheck, async (req,res) =>{
+app.post('/student/:id/parent',logincheck, admincheck, async (req,res) =>{
     const student_id = req.params.id
     const {parent_id, relationship} = req.body
     try{if(!student_id||!parent_id||!relationship){
@@ -340,7 +334,7 @@ app.get('/student/:id/parent',logincheck, async(req,res) =>{
         {res.status(500).json({error:'Error'})}
     }
 })
-app.delete('/student/:id/parent/:parent_id',logincheck, async(req,res) =>{
+app.delete('/student/:id/parent/:parent_id',logincheck, admincheck, async(req,res) =>{
     const student_id = req.params.id
     const parent_id = req.params.parent_id 
     try{const result = await pool.query('delete from student_parent where student_id = $1 and parent_id = $2', [student_id, parent_id])
@@ -391,6 +385,30 @@ app.get('/me',logincheck, async (req,res)=>{
   if(!result.rows[0]){
     return res.status(404).json({error:'Thong tin khong co'})
   }else{res.status(200).json(result.rows[0])}}
+  catch(err){
+    console.error(err)
+    res.status(500).json({error:'Error'})
+  }
+})
+/*Tu doi mat khau: id lay tu token nen chi doi duoc cua chinh minh*/
+app.put('/me/password',logincheck, async (req,res)=>{
+  const {old_password, new_password} = req.body || {}
+  if(typeof old_password !== 'string' || typeof new_password !== 'string' || !old_password || !new_password){
+    return res.status(400).json({error:'Khong du thong tin'})
+  }
+  try{
+    const result = await pool.query('select password_hash from teacher where id = $1',[req.teacher_id])
+    if(!result.rows[0]){
+      return res.status(404).json({error:'Thong tin khong co'})
+    }
+    const ok = await bcrypt.compare(old_password, result.rows[0].password_hash)
+    if(!ok){ /*khong dung 401: giao dien gap 401 se tu dang xuat*/
+      return res.status(400).json({error:'Mat khau hien tai khong dung'})
+    }
+    const hashedPassword = await bcrypt.hash(new_password,10)
+    await pool.query('update teacher set password_hash = $1 where id = $2',[hashedPassword, req.teacher_id])
+    res.status(200).json({message:'Da doi mat khau'})
+  }
   catch(err){
     console.error(err)
     res.status(500).json({error:'Error'})
