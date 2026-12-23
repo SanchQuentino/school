@@ -24,6 +24,7 @@ function logincheck(req,res, next){
   try{
     const payload = jwt.verify(token, key)
     req.teacher_id = payload.teacher_id /*route phia sau dung req.teacher_id de biet ai dang dang nhap*/
+    req.role = payload.role
     next()
   }
   catch(err){
@@ -33,6 +34,14 @@ function logincheck(req,res, next){
     }
     return res.status(401).json({error:'Token khong hop le'})
   }
+}
+
+/*Chi cho admin di qua. Phai dung sau logincheck vi can req.role*/
+function admincheck(req,res, next){
+  if(req.role !== 'admin'){
+    return res.status(403).json({error:'Chi admin moi duoc thuc hien'})
+  }
+  next()
 }
 
 app.post('/teacher',logincheck, async (req,res) =>{
@@ -53,7 +62,7 @@ app.post('/teacher',logincheck, async (req,res) =>{
             }
     }
 })
-app.post('/class',logincheck, async(req, res) =>{
+app.post('/class',logincheck, admincheck, async(req, res) =>{
     try {const {name, teacher_id} = req.body
     if(!name || !teacher_id){res.status(400).json({error:'Khong hop le'})}
     else{
@@ -354,7 +363,7 @@ app.post('/login', async(req,res) =>{
     try{if(!username ||!password){
         return res.status(400).json({error:'Khong du thong tin'})
     }
-    const result = await pool.query('select id,name,username,password_hash from teacher where username = $1', [username])
+    const result = await pool.query('select id,name,username,password_hash,role from teacher where username = $1', [username])
     const teacher = result.rows[0]
     if(!result.rows[0]){
         return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
@@ -362,7 +371,7 @@ app.post('/login', async(req,res) =>{
     const ok = await bcrypt.compare(password,teacher.password_hash)
     if(!ok){return res.status(401).json({error:'Sai ten dang nhap hoac mat khau'})
     }
-    const token = jwt.sign({teacher_id: teacher.id},key,{expiresIn:'1h'})
+    const token = jwt.sign({teacher_id: teacher.id,role:teacher.role},key,{expiresIn:'1h'})
     res.status(200).json({message:'Dang nhap thanh cong',
     teacher_name: teacher.name,
     teacher_username: teacher.username,
