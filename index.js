@@ -240,7 +240,7 @@ app.put('/teacher/:id',logincheck, admincheck, async (req,res) => {
 })
 
 app.get('/parent',logincheck, async (req,res) => {
-    try{const result = await pool.query('select id, name, phone, sms_opt_out from parent order by id')
+    try{const result = await pool.query('select id, name, phone, channel, sms_opt_out, zalo_opt_out from parent order by id')
     res.json(result.rows)}
     catch(err){
         console.error(err)
@@ -248,11 +248,13 @@ app.get('/parent',logincheck, async (req,res) => {
     }
 })
 app.post('/parent',logincheck, admincheck, async (req,res) => {
-    const {name, phone, sms_opt_out} = req.body
+    const {name, phone, channel, sms_opt_out, zalo_opt_out} = req.body
     try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
+    else if(channel !== undefined && channel !== 'sms' && channel !== 'zalo'){res.status(400).json({error:'channel phai la sms hoac zalo'})}
     else if(sms_opt_out !== undefined && typeof sms_opt_out !== 'boolean'){res.status(400).json({error:'sms_opt_out phai la true/false'})}
+    else if(zalo_opt_out !== undefined && typeof zalo_opt_out !== 'boolean'){res.status(400).json({error:'zalo_opt_out phai la true/false'})}
     else{
-        const result = await pool.query('insert into parent (name, phone, sms_opt_out) values ($1,$2,$3) returning id, name, phone, sms_opt_out', [name, phone, sms_opt_out ?? false])
+        const result = await pool.query('insert into parent (name, phone, channel, sms_opt_out, zalo_opt_out) values ($1,$2,$3,$4,$5) returning id, name, phone, channel, sms_opt_out, zalo_opt_out', [name, phone, channel ?? 'sms', sms_opt_out ?? false, zalo_opt_out ?? false])
         res.status(201).json(result.rows[0])
     }}
     catch(err){
@@ -268,11 +270,13 @@ app.post('/parent',logincheck, admincheck, async (req,res) => {
 })
 app.put('/parent/:id',logincheck, admincheck, async (req,res) => {
     const id = req.params.id
-    const {name, phone, sms_opt_out} = req.body /*sms_opt_out khong gui thi giu nguyen*/
+    const {name, phone, channel, sms_opt_out, zalo_opt_out} = req.body /*channel, sms_opt_out, zalo_opt_out khong gui thi giu nguyen*/
     try{if(!name || !phone){res.status(400).json({error:'Khong hop le'})}
+    else if(channel !== undefined && channel !== 'sms' && channel !== 'zalo'){res.status(400).json({error:'channel phai la sms hoac zalo'})}
     else if(sms_opt_out !== undefined && typeof sms_opt_out !== 'boolean'){res.status(400).json({error:'sms_opt_out phai la true/false'})}
+    else if(zalo_opt_out !== undefined && typeof zalo_opt_out !== 'boolean'){res.status(400).json({error:'zalo_opt_out phai la true/false'})}
     else{
-        const result = await pool.query('update parent set name = $1, phone = $2, sms_opt_out = coalesce($3, sms_opt_out) where id = $4 returning id, name, phone, sms_opt_out', [name, phone, sms_opt_out ?? null, id])
+        const result = await pool.query('update parent set name = $1, phone = $2, channel = coalesce($3, channel), sms_opt_out = coalesce($4, sms_opt_out), zalo_opt_out = coalesce($5, zalo_opt_out) where id = $6 returning id, name, phone, channel, sms_opt_out, zalo_opt_out', [name, phone, channel ?? null, sms_opt_out ?? null, zalo_opt_out ?? null, id])
         if (result.rowCount == 0) {res.status(404).json({error:'Khong tim thay phu huynh'})}
         else{res.status(200).json(result.rows[0])}
     }}
@@ -449,7 +453,14 @@ app.post('/message', logincheck, async (req,res) =>{
     try{
         await client.query('BEGIN')
         const result = await client.query('insert into message (teacher_id, class_id, title, content) values ($1, $2, $3, $4) returning id, title, content, created_at',[teacher_id,class_id,title,content])
-        const delivery = await client.query('insert into message_delivery (message_id, parent_id, phone) select distinct $1::int, p.id, p.phone from student_parent sp join student s on s.id = sp.student_id join parent p on p.id = sp.parent_id where s.class_id = $2::int and p.sms_opt_out = false on conflict do nothing',[result.rows[0].id, class_id])
+        const delivery = await client.query(`insert into message_delivery (message_id, parent_id, phone, channel)
+            select distinct $1::int, p.id, p.phone, p.channel
+            from student_parent sp
+            join student s on s.id = sp.student_id
+            join parent p on p.id = sp.parent_id
+            where s.class_id = $2::int
+            and ((p.channel = 'sms' and p.sms_opt_out = false) or (p.channel = 'zalo' and p.zalo_opt_out = false))
+            on conflict do nothing`,[result.rows[0].id, class_id])
         await client.query('COMMIT')
         res.status(201).json({id: result.rows[0].id, title: result.rows[0].title, content: result.rows[0].content, created_at:result.rows[0].created_at, recipients:delivery.rowCount})
     }

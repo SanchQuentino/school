@@ -73,7 +73,7 @@ async function loadDetail(m) {
 
     const table = document.createElement('table')
     const headRow = document.createElement('tr')
-    for (const h of ['Phu huynh', 'So dien thoai', 'Trang thai', 'Gio gui']) {
+    for (const h of ['Phu huynh', 'So dien thoai', 'Kenh', 'Trang thai', 'Gio gui']) {
       headRow.appendChild(cell('th', h))
     }
     table.appendChild(headRow)
@@ -82,6 +82,7 @@ async function loadDetail(m) {
       const row = document.createElement('tr')
       row.appendChild(cell('td', d.parent_name))
       row.appendChild(cell('td', d.phone))
+      row.appendChild(cell('td', d.channel === 'zalo' ? 'Zalo' : 'SMS'))
       row.appendChild(cell('td', d.status))
       row.appendChild(cell('td', d.sent_at ? formatTime(d.sent_at) : 'chua gui'))
       table.appendChild(row)
