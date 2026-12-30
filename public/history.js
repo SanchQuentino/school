@@ -7,12 +7,6 @@ function formatTime(value) {
   return new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
 }
 
-function cell(tag, text) {
-  const el = document.createElement(tag)
-  el.textContent = text
-  return el
-}
-
 async function loadMessages() {
   message.textContent = 'Dang tai...'
   try {

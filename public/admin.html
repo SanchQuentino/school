@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản trị</title>
+  <link rel="stylesheet" href="class.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="logo">S</div>
+    <a class="home" href="class.html">Lớp học</a>
+    <details class="user-menu">
+      <summary>
+        <span class="avatar" id="user-avatar"></span>
+        <span>
+          <strong id="user-name"></strong><br>
+          <small id="user-role"></small>
+        </span>
+      </summary>
+      <div class="user-menu-items">
+        <a href="password.html">Đổi mật khẩu</a>
+        <button id="logout-button" type="button">Đăng xuất</button>
+      </div>
+    </details>
+  </header>
+
+  <div class="layout">
+    <!-- Moi muc la mot gia tri sau dau #, admin.js doc de biet can hien gi -->
+    <nav class="side-menu" id="admin-menu" hidden>
+      <a href="#teacher">Giáo viên</a>
+      <a href="#class">Lớp</a>
+      <a href="#student">Học sinh</a>
+      <a href="#parent">Phụ huynh</a>
+      <a href="#import">Nhập từ CSV</a>
+    </nav>
+
+    <main>
+      <h1 id="page-title">Quản trị</h1>
+      <p id="message" role="status"></p>
+      <div id="content"></div>
+    </main>
+  </div>
+
+  <!-- Mot hop thoai dung chung cho moi form them, sua -->
+  <dialog id="dialog">
+    <form id="dialog-form" class="form">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-fields" class="form"></div>
+      <p id="dialog-error" class="error" role="alert"></p>
+      <div class="form-buttons">
+        <button id="dialog-save" class="button" type="submit">Lưu</button>
+        <button id="dialog-cancel" type="button">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="common.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

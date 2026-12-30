@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lớp học</title>
+  <link rel="stylesheet" href="class.css">
+</head>
+<body>
+  <!-- Thanh tren: chon lop, ten nguoi dang nhap -->
+  <header class="topbar">
+    <div class="logo">S</div>
+    <label class="class-picker">
+      Danh sách lớp
+      <select id="class-select"></select>
+    </label>
+    <details class="user-menu">
+      <summary>
+        <span class="avatar" id="user-avatar"></span>
+        <span>
+          <strong id="user-name"></strong><br>
+          <small id="user-role"></small>
+        </span>
+      </summary>
+      <div class="user-menu-items">
+        <a href="password.html">Đổi mật khẩu</a>
+        <button id="logout-button" type="button">Đăng xuất</button>
+      </div>
+    </details>
+  </header>
+
+  <!-- Thong tin lop dang chon -->
+  <section class="class-bar">
+    <h1 id="class-name">Lớp</h1>
+    <span>Sĩ số: <strong id="class-size">-</strong></span>
+    <span id="today" class="today"></span>
+    <a id="new-message" class="button" href="send.html" hidden>Tạo thông báo</a>
+  </section>
+
+  <div class="layout">
+    <!-- Menu trai: lam xong muc nao thi them muc do -->
+    <nav class="side-menu">
+      <a class="active" href="#" aria-current="page">Học sinh &amp; phụ huynh</a>
+      <a href="history.html">Thông báo chung</a>
+      <a class="admin-link" href="admin.html" hidden>Quản trị</a>
+    </nav>
+
+    <main>
+      <p id="message"></p>
+      <div id="content"></div>
+    </main>
+  </div>
+
+  <script src="common.js"></script>
+  <script src="class.js"></script>
+</body>
+</html>
